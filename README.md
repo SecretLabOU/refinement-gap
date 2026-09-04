@@ -10,8 +10,7 @@ python run_all.py
 ```
 
 Rebuilds every table and figure from `data/`, prints each table, and writes it
-to `outputs/`. Takes 10–25 minutes; `--no-figure` skips Figure 3 and the
-matplotlib dependency.
+to `outputs/`.
 
 ## Data
 
