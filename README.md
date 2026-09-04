@@ -15,33 +15,26 @@ matplotlib dependency.
 
 ## Data
 
-One file per condition, all with the same six columns. Each row is one
-generation: a prompt, the image it produced, and how that image scored and
-ranked against the target.
+Three files, one per condition, all with the same six columns. One row per
+generation.
+
+| File | Condition |
+|------|-----------|
+| `human.csv` | 20 participants, web study UI |
+| `codex.csv` | GPT-5.3-Codex via OpenClaw |
+| `claude.csv` | Claude Opus 4.6 via Chrome extension |
 
 | Column | Description |
 |--------|-------------|
-| `target_image` | The target being regenerated, e.g. `1.png` |
-| `prompt` | The prompt written for this iteration |
+| `target_image` | Target being regenerated, e.g. `1.png` |
+| `prompt` | Prompt written for this iteration |
 | `image_path` | Path of the generated image (images not distributed) |
-| `similarity_score` | **Primary metric.** The score logged during collection |
-| `clpips_score` | CLPIPS — the shared scale, defined identically for all three |
-| `rank` | **Drag-and-drop ranking of the block's 10 images** (1 = best) |
+| `similarity_score` | Similarity to the target, logged during collection; lower is better. Not comparable across conditions |
+| `clpips_score` | CLPIPS similarity; the shared scale used for cross-condition models |
+| `rank` | Drag-and-drop ranking of the block's 10 images, 1 = best |
 
-| File | Condition | Rows | Targets | Blocks |
-|------|-----------|------|---------|--------|
-| `human.csv` | 20 participants, web study UI | 1,500 | 97 | 150 |
-| `codex.csv` | GPT-5.3-Codex via OpenClaw | 1,360 | 93 | 136 |
-| `claude.csv` | Claude Opus 4.6 via Chrome extension | 1,000 | 100 | 100 |
-
-Lower scores are better. `similarity_score` is not comparable across
-conditions, so cross-condition models use `clpips_score`.
-
-**Rows are in collection order within each target and must stay that way** —
-the iteration index is derived from row position, so re-sorting a file silently
-invalidates every result.
-
-The human data is reused from an earlier human-only study of the same task.
+Rows are in collection order within each target; the iteration index comes from
+row position, so do not re-sort them.
 
 ## Scripts
 
