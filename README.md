@@ -28,7 +28,7 @@ generation.
 | `target_image` | Target being regenerated, e.g. `1.png` |
 | `prompt` | Prompt written for this iteration |
 | `image_path` | Path of the generated image (images not distributed) |
-| `similarity_score` | Similarity to the target, logged during collection; lower is better. Not comparable across conditions |
+| `similarity_score` | Similarity to the target, logged during collection; lower is better |
 | `clpips_score` | CLPIPS similarity; the shared scale used for cross-condition models |
 | `rank` | Drag-and-drop ranking of the block's 10 images, 1 = best |
 
