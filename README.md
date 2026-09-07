@@ -19,7 +19,7 @@ generation.
 
 | File | Condition |
 |------|-----------|
-| `human.csv` | 20 participants, web study UI |
+| `human.csv` | Human participants, web study UI |
 | `codex.csv` | GPT-5.3-Codex via OpenClaw |
 | `claude.csv` | Claude Opus 4.6 via Chrome extension |
 
