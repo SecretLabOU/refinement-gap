@@ -41,6 +41,29 @@ TABLES = [
      analyses.build_pooled_models, "pooled_models.csv"),
     ("Section 6: mean iteration of each block's top-3 images",
      analyses.build_top3, "top3_iteration.csv"),
+    ("Robustness: random-slope mixed-effects models",
+     analyses.build_random_slopes, "random_slopes.csv"),
+    ("Robustness: mixed-effects models under DreamSim",
+     analyses.build_dreamsim, "dreamsim_models.csv"),
+    ("Robustness: scripted baselines",
+     analyses.build_scripted_baselines, "scripted_baselines.csv"),
+    ("Robustness: per-block score trends",
+     analyses.build_block_slopes, "block_slopes.csv"),
+    ("Prompt revision behavior",
+     analyses.build_prompt_edits, "prompt_edits.csv"),
+    ("Codex with and without non-revising blocks",
+     analyses.build_non_revising_check, "codex_non_revising_check.csv"),
+]
+
+# The same analyses restricted to the targets shared by all three conditions.
+SHARED = [
+    ("dataset sizes", analyses.build_dataset_summary, "dataset_summary.csv"),
+    ("mixed-effects iteration slope", analyses.build_table2, "table2_mixed_effects.csv"),
+    ("Spearman rank trend", analyses.build_table3, "table3_rank_trend.csv"),
+    ("chi-square on top-ranked iteration", analyses.build_table4, "table4_chi_square.csv"),
+    ("CLPIPS models", analyses.build_table5, "table5_clpips_robustness.csv"),
+    ("pooled models", analyses.build_pooled_models, "pooled_models.csv"),
+    ("top-3 mean iteration", analyses.build_top3, "top3_iteration.csv"),
 ]
 
 
@@ -58,6 +81,13 @@ def main():
         print(table.to_string(index=False,
                               float_format=lambda v: format(v, ".6f")))
         table.to_csv(OUT / filename, index=False)
+
+    for title, build, filename in SHARED:
+        print(f"\n=== Shared targets only: {title} ===")
+        table = build(shared_only=True)
+        print(table.to_string(index=False,
+                              float_format=lambda v: format(v, ".6f")))
+        table.to_csv(OUT / ("shared_" + filename), index=False)
 
     if args.no_figure:
         print("\n=== Figure 3 skipped (--no-figure) ===")

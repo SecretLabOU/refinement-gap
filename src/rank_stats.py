@@ -1,7 +1,7 @@
-"""Rank-based analyses: block-level Spearman trend and the chi-square test.
+"""Block-level analyses: Spearman rank trend, chi-square test, per-block slopes.
 
-Both operate on complete 10-image blocks and on within-block preference ranks
-where 1 = best.
+The rank analyses operate on complete 10-image blocks and on within-block
+preference ranks where 1 = best.
 """
 
 import numpy as np
@@ -93,4 +93,34 @@ def chi_square_top_iteration(df):
         "p": float(p),
         "observed": observed,
         "expected": float(expected.iloc[0]),
+    }
+
+
+def block_slope_counts(df, alpha=0.05):
+    """Count blocks whose own score trend is significantly down or up.
+
+    For each block the score is regressed on iteration (10 points).  A negative
+    slope is improvement, since lower scores are better.  With no real trend,
+    about ``alpha / 2`` of blocks would fall in each significant group by
+    chance.  The tests are descriptive: each rests on a single 10-point block.
+    """
+    df = full_blocks_only(df)
+    slopes, pvals = [], []
+    for _, block in df.groupby("block_id"):
+        fit = stats.linregress(block["iteration"], block["score"])
+        slopes.append(fit.slope)
+        pvals.append(fit.pvalue)
+    slopes, pvals = np.asarray(slopes), np.asarray(pvals)
+    improving = int(((slopes < 0) & (pvals < alpha)).sum())
+    worsening = int(((slopes > 0) & (pvals < alpha)).sum())
+    n = len(slopes)
+    return {
+        "blocks": n,
+        "share_negative_slope": float((slopes < 0).mean()),
+        "median_slope": float(np.median(slopes)),
+        "improving": improving,
+        "improving_pct": 100 * improving / n,
+        "worsening": worsening,
+        "worsening_pct": 100 * worsening / n,
+        "expected_by_chance_pct": 100 * alpha / 2,
     }

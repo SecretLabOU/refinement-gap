@@ -27,15 +27,18 @@ import pandas as pd
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 # All three files share one identical schema:
-#   target_image, prompt, image_path, similarity_score, clpips_score, rank
+#   target_image, prompt, image_path, similarity_score, clpips_score,
+#   dreamsim_score, rank
 # so a condition differs only in which file it reads.  Rows are stored in
 # collection order within each target.  ``similarity_score`` is the metric
 # logged during collection, which is not comparable across conditions;
 # ``clpips_score`` is the shared scale defined identically for all three, and
-# is what every cross-condition model uses.
+# is what every cross-condition model uses.  ``dreamsim_score`` is the DreamSim
+# distance to the target, a second shared scale used as a further check.
 TARGET = "target_image"
 PRIMARY = "similarity_score"
 CLPIPS = "clpips_score"
+DREAMSIM = "dreamsim_score"
 RANK = "rank"
 
 FILES = {"human": "human.csv", "codex": "codex.csv", "claude": "claude.csv"}
@@ -44,24 +47,38 @@ LABELS = {"human": "Human", "codex": "Codex", "claude": "Claude"}
 BLOCK_LEN = 10
 
 
-def load(condition, score="primary"):
+def shared_targets():
+    """Target images that appear in all three conditions."""
+    sets = [set(pd.read_csv(DATA_DIR / f)[TARGET]) for f in FILES.values()]
+    return set.intersection(*sets)
+
+
+def load(condition, score="primary", shared_only=False):
     """Return a tidy frame for ``condition`` with block/iteration indices.
 
     Parameters
     ----------
     condition : {"human", "codex", "claude"}
-    score : {"primary", "clpips"}
+    score : {"primary", "clpips", "dreamsim"}
         ``primary`` is the metric used in the paper's main analyses
         (Tables 2-4); ``clpips`` is the shared, human-aligned metric used for
-        the robustness check (Table 5) and all human-versus-agent comparisons.
+        the robustness check (Table 5) and all human-versus-agent comparisons;
+        ``dreamsim`` is the DreamSim distance used as a third metric.
+    shared_only : bool
+        Keep only the targets that appear in all three conditions.
+
     Returns
     -------
     DataFrame with columns:
         system, target, block_id, target_batch, iteration, iter_c, score, rank
     """
     df = pd.read_csv(DATA_DIR / FILES[condition])
+    if shared_only:
+        # A boolean filter keeps the remaining rows in their original order,
+        # which the iteration index below depends on.
+        df = df[df[TARGET].isin(shared_targets())].copy()
 
-    score_col = PRIMARY if score == "primary" else CLPIPS
+    score_col = {"primary": PRIMARY, "clpips": CLPIPS, "dreamsim": DREAMSIM}[score]
     df["score"] = pd.to_numeric(df[score_col], errors="coerce")
 
     # Rows are stored in collection order within each target, so the iteration
@@ -98,9 +115,40 @@ def load(condition, score="primary"):
     return df[cols].reset_index(drop=True)
 
 
-def load_pooled(conditions, score="clpips"):
+def load_baseline(variant, start="codex"):
+    """Return one scripted baseline in the same layout as ``load``.
+
+    ``baseline.csv`` holds two scripted baselines, each one 10-iteration block
+    per target: ``random`` applies a random edit to the previous prompt at
+    every iteration, and ``greedy`` applies a random edit to the best prompt so
+    far and keeps it only if the score improved (column ``kept``).  ``start``
+    says whose first prompt the block starts from: the first Codex block of
+    the target, or the Claude block.
+    """
+    df = pd.read_csv(DATA_DIR / "baseline.csv")
+    df = df[(df["variant"] == variant) & (df["start"] == start)].copy()
+    df["score"] = pd.to_numeric(df[PRIMARY], errors="coerce")
+    df["iter_c"] = df["iteration"] - (BLOCK_LEN + 1) / 2
+    df["system"] = variant
+    df["target"] = f"{variant}_{start}__" + df[TARGET].astype(str)
+    df["target_batch"] = df["target"] + "__b1"
+    df["block_id"] = df["target_batch"]
+    cols = ["system", "target", "block_id", "target_batch", "iteration", "iter_c", "score"]
+    return df[cols].reset_index(drop=True)
+
+
+def baseline_targets(start="codex"):
+    """Target images used by the scripted baselines with the given start."""
+    df = pd.read_csv(DATA_DIR / "baseline.csv")
+    return set(df.loc[df["start"] == start, TARGET])
+
+
+def load_pooled(conditions, score="clpips", shared_only=False):
     """Concatenate several conditions onto one score scale for pooled models."""
-    return pd.concat([load(c, score=score) for c in conditions], ignore_index=True)
+    return pd.concat(
+        [load(c, score=score, shared_only=shared_only) for c in conditions],
+        ignore_index=True,
+    )
 
 
 def full_blocks_only(df):
