@@ -2,7 +2,8 @@
 
 Reproduces every number, table, and figure in *The Refinement Gap: A
 Mixed-Effects Comparison of Human and Agentic Prompt Refinement in Image
-Regeneration*.
+Regeneration*, published in Transactions on Machine Learning Research
+([OpenReview](https://openreview.net/forum?id=gObFa1SSyC)).
 
 ```bash
 pip install pandas numpy scipy statsmodels matplotlib
@@ -74,3 +75,23 @@ row position, so do not re-sort them.
 | `prompt_edits.csv` | Prompt revision behavior: edit size and what is kept |
 | `codex_non_revising_check.csv` | Codex results with and without the blocks where the prompt was not revised |
 | `shared_*.csv` | The analyses above, restricted to targets shared by all three conditions |
+
+## Citation
+
+If you use the code or data, please cite:
+
+```bibtex
+@article{trinh2026refinement,
+  title   = {The Refinement Gap: A Mixed-Effects Comparison of Human and Agentic Prompt Refinement in Image Regeneration},
+  author  = {Trinh, Khoi and Seidenberger, Scott and Wijewickrama, Raveen and Jadliwala, Murtuza and Maiti, Anindya},
+  journal = {Transactions on Machine Learning Research},
+  issn    = {2835-8856},
+  year    = {2026},
+  url     = {https://openreview.net/forum?id=gObFa1SSyC}
+}
+```
+
+## License
+
+Code is under the MIT License; the data files and this README are under CC BY
+4.0. See `LICENSE` for the parts each covers.
