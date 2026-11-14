@@ -2,7 +2,7 @@
 
 Scores are z-scored within each condition because the three metrics live on
 different absolute scales; the shape of the trajectory, not its level, is what
-the figure compares.  Shaded bands are 95% confidence intervals of the mean.
+the figure compares.  Bands are 95% confidence intervals of the mean.
 """
 
 from pathlib import Path
@@ -21,8 +21,13 @@ DISPLAY = {
     "codex": "GPT-5.3-Codex",
     "claude": "Claude Opus 4.6",
 }
-COLORS = {"Human": "#2166ac", "GPT-5.3-Codex": "#d6604d", "Claude Opus 4.6": "#4dac26"}
+# Okabe-Ito colors, which stay distinct under common color-vision deficiencies,
+# plus a distinct marker and line style per series so the figure also reads in
+# grayscale.
+COLORS = {"Human": "#0072B2", "GPT-5.3-Codex": "#D55E00", "Claude Opus 4.6": "#009E73"}
 MARKERS = {"Human": "o", "GPT-5.3-Codex": "s", "Claude Opus 4.6": "^"}
+LINESTYLES = {"Human": "-", "GPT-5.3-Codex": (0, (5, 2)), "Claude Opus 4.6": (0, (1, 1.5))}
+ORDER = ["Human", "GPT-5.3-Codex", "Claude Opus 4.6"]
 
 
 def _ci95(x):
@@ -45,11 +50,16 @@ def build(out_dir):
     )
 
     fig, ax = plt.subplots(figsize=(8, 10))
-    for actor, grp in summary.groupby("actor"):
+    for actor in ORDER:
+        grp = summary[summary["actor"] == actor].sort_values("iteration")
         x, y, err = grp["iteration"].values, grp["mean"].values, grp["ci"].values
-        ax.plot(x, y, marker=MARKERS[actor], color=COLORS[actor], linewidth=1.8,
-                markersize=6, label=actor, zorder=3)
-        ax.fill_between(x, y - err, y + err, color=COLORS[actor], alpha=0.15, zorder=2)
+        ax.plot(x, y, marker=MARKERS[actor], color=COLORS[actor], linestyle=LINESTYLES[actor],
+                linewidth=2.2, markersize=8, markeredgecolor="white", markeredgewidth=0.8,
+                label=actor, zorder=3)
+        # 95% interval as a light band with a thin edge in the series color.
+        ax.fill_between(x, y - err, y + err, color=COLORS[actor], alpha=0.08, linewidth=0, zorder=2)
+        for edge in (y - err, y + err):
+            ax.plot(x, edge, color=COLORS[actor], linewidth=0.7, alpha=0.55, zorder=2)
 
     ax.axhline(0, color="gray", linewidth=0.7, linestyle="--", zorder=1)
     ax.set_xlabel("Iteration", fontsize=16, fontweight="bold")
@@ -60,7 +70,7 @@ def build(out_dir):
     for lab in ax.get_xticklabels() + ax.get_yticklabels():
         lab.set_fontweight("bold")
     ax.xaxis.set_minor_locator(ticker.NullLocator())
-    legend = ax.legend(frameon=False, fontsize=16)
+    legend = ax.legend(frameon=False, fontsize=16, handlelength=3.2)
     for text in legend.get_texts():
         text.set_fontweight("bold")
     ax.spines["top"].set_visible(False)
